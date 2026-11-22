@@ -85,6 +85,22 @@ app.get('/lessons', async (req, res) => {
     }
 });
 
+app.get('/lessons/:id', async (req, res) => {
+    try {
+        if (!isValidId(req.params.id)) {
+            return res.status(400).json({ error: 'Invalid lesson id' });
+        }
+        const lesson = await db.collection('lesson').findOne({ _id: new ObjectId(req.params.id) });
+        if (!lesson) {
+            return res.status(404).json({ error: 'Lesson not found' });
+        }
+        res.json(lesson);
+    } catch (err) {
+        console.error('Error fetching lesson:', err);
+        res.status(500).json({ error: 'Failed to fetch lesson' });
+    }
+});
+
 app.listen(PORT, () => {
     console.log(`Server running at http://localhost:${PORT}/`);
 });
