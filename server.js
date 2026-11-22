@@ -396,6 +396,37 @@ app.post('/auth/signup', async (req, res) => {
     }
 });
 
+// logging in
+app.post('/auth/login', async (req, res) => {
+    try {
+        const { email, password } = req.body;
+        const user = await db.collection('user').findOne({ email: String(email || '').trim().toLowerCase() });
+        
+        // check if password matches
+        const passwordIsCorrect = user && await bcrypt.compare(String(password || ''), user.password);
+        
+        if (!passwordIsCorrect) {
+            return res.status(401).json({ error: 'Incorrect email or password' });
+        }
+
+        // use token to identify user
+        const token = user.token || crypto.randomUUID();
+        await db.collection('user').updateOne(
+            { _id: user._id }, 
+            { $set: { token: token } }
+        );
+        
+        res.json({ 
+            user: removePrivateFields(user), 
+            token: token 
+        });
+        
+    } catch (err) {
+        console.error('Error logging in:', err);
+        res.status(500).json({ error: 'Failed to log in' });
+    }
+});
+
 app.listen(PORT, () => {
     console.log(`Server running at http://localhost:${PORT}/`);
 });
