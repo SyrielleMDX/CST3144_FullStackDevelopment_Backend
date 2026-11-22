@@ -85,6 +85,7 @@ app.get('/lessons', async (req, res) => {
     }
 });
 
+// retrieve a specific lesson
 app.get('/lessons/:id', async (req, res) => {
     try {
         if (!isValidId(req.params.id)) {
@@ -98,6 +99,61 @@ app.get('/lessons/:id', async (req, res) => {
     } catch (err) {
         console.error('Error fetching lesson:', err);
         res.status(500).json({ error: 'Failed to fetch lesson' });
+    }
+});
+
+// update attribute of a lesson
+app.put('/lessons/:id', async (req, res) => {
+    try {
+        if (!isValidId(req.params.id)) {
+            return res.status(400).json({ error: 'Invalid lesson id' });
+        }
+
+        // fields that can be updated
+        const allowed = [
+            'title', 'topic', 'location', 'price', 'space', 'icon', 
+            'image', 'description', 'ageMin', 'ageMax', 'previewType', 
+            'traits', 'highlights', 'teacherId'
+        ];
+
+        const changes = {};
+        allowed.forEach(function (field) {
+            if (req.body[field] !== undefined) {
+                changes[field] = req.body[field];
+            }
+        });
+
+        if (Object.keys(changes).length === 0) {
+            return res.status(400).json({ error: 'Nothing to update' });
+        }
+
+        for (const field of ['price', 'space', 'ageMin', 'ageMax']) {
+            if (changes[field] !== undefined && (!Number.isInteger(changes[field]) || changes[field] < 0)) {
+                return res.status(400).json({ error: field + ' must be a whole number of 0 or more' });
+            }
+        }
+
+        // check if teacherId is valid
+        if (changes.teacherId) {
+            if (!isValidId(changes.teacherId)) {
+                return res.status(400).json({ error: 'Invalid teacherId' });
+            }
+            changes.teacherId = new ObjectId(changes.teacherId);
+        }
+
+        const id = new ObjectId(req.params.id);
+        const result = await db.collection('lesson').updateOne({ _id: id }, { $set: changes });
+        
+        if (result.matchedCount === 0) {
+            return res.status(404).json({ error: 'Lesson not found' });
+        }
+
+        const updated = await db.collection('lesson').findOne({ _id: id });
+        res.json(updated);
+
+    } catch (err) {
+        console.error('Error updating lesson:', err);
+        res.status(500).json({ error: 'Failed to update lesson' });
     }
 });
 
