@@ -157,6 +157,40 @@ app.put('/lessons/:id', async (req, res) => {
     }
 });
 
+// get all teachers
+app.get('/teachers', async (req, res) => {
+    try {
+        const teachers = await db.collection('teacher').find({}).toArray();
+        res.json(teachers);
+    } catch (err) {
+        console.error('Error fetching teachers:', err);
+        res.status(500).json({ error: 'Failed to fetch teachers' });
+    }
+});
+
+// find teachers and their lessons
+app.get('/teachers/:id', async (req, res) => {
+    try {
+        if (!isValidId(req.params.id)) {
+            return res.status(400).json({ error: 'Invalid teacher id' });
+        }
+
+        const id = new ObjectId(req.params.id);
+        const teacher = await db.collection('teacher').findOne({ _id: id });
+        
+        if (!teacher) {
+            return res.status(404).json({ error: 'Teacher not found' });
+        }
+
+        teacher.lessons = await db.collection('lesson').find({ teacherId: id }).toArray();
+        res.json(teacher);
+
+    } catch (err) {
+        console.error('Error fetching teacher:', err);
+        res.status(500).json({ error: 'Failed to fetch teacher' });
+    }
+});
+
 app.listen(PORT, () => {
     console.log(`Server running at http://localhost:${PORT}/`);
 });
