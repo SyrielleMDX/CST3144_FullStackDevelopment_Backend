@@ -17,6 +17,11 @@ const MONGODB_URI = process.env.MONGODB_PREFIX +
 const client = new MongoClient(MONGODB_URI);
 let db;
 
+// regular expressions 
+const nameRegex = /^[A-Za-z ]+$/;
+const phoneRegex = /^[0-9]+$/;
+const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 app.use(cors());
 app.use(express.json());
 
@@ -43,6 +48,22 @@ connectToMongoDB();
 
 function isValidId(id) {
     return ObjectId.isValid(id) && String(id).length === 24;
+}
+
+// to find logged in user
+async function getLoggedInUser(req) {
+    const header = req.headers.authorization;
+    if (!header) 
+        return null;
+    const token = header.replace('Bearer ', '');
+    return await db.collection('user').findOne({ token: token });
+}
+
+// remove password/token from user object
+function removePrivateFields(user) {
+    delete user.password;
+    delete user.token;
+    return user;
 }
 
 app.get('/', (req, res) => {
