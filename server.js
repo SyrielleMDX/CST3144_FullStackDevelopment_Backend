@@ -168,7 +168,7 @@ app.get('/teachers', async (req, res) => {
     }
 });
 
-// find teachers and their lessons
+// find teachers and their allocated lessons
 app.get('/teachers/:id', async (req, res) => {
     try {
         if (!isValidId(req.params.id)) {
@@ -188,6 +188,38 @@ app.get('/teachers/:id', async (req, res) => {
     } catch (err) {
         console.error('Error fetching teacher:', err);
         res.status(500).json({ error: 'Failed to fetch teacher' });
+    }
+});
+
+// number of classes booked for each lesson
+app.get('/enrolment/:lessonid', async (req, res) => {
+    try {
+        if (!isValidId(req.params.lessonid)) {
+            return res.status(400).json({ error: 'Invalid lesson id' });
+        }
+
+        const lessonId = new ObjectId(req.params.lessonid);
+        const lesson = await db.collection('lesson').findOne({ _id: lessonId });
+        if (!lesson) {
+            return res.status(404).json({ error: 'Lesson not found' });
+        }
+
+        const orders = await db.collection('order').find({ 'items.lessonId': lessonId }).toArray();
+        
+        let enrolled = 0;
+        orders.forEach(function (order) {
+            order.items.forEach(function (item) {
+                if (item.lessonId.equals(lessonId)) {
+                    enrolled += item.quantity;
+                }
+            });
+        });
+
+        res.json({ lessonId: lessonId, enrolled: enrolled });
+
+    } catch (err) {
+        console.error('Error fetching enrolment:', err);
+        res.status(500).json({ error: 'Failed to fetch enrolment' });
     }
 });
 
