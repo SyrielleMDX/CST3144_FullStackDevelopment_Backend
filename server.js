@@ -312,6 +312,23 @@ app.post('/orders', async (req, res) => {
     }
 });
 
+// booking history
+app.get('/orders/mine', async (req, res) => {
+    try {
+        const user = await getLoggedInUser(req);
+        if (!user) {
+            return res.status(401).json({ error: 'Please log in first' });
+        }
+
+        const orders = await db.collection('order').find({ userId: user._id }).sort({ createdAt: -1 }).toArray();
+        res.json(orders);
+
+    } catch (err) {
+        console.error('Error fetching orders:', err);
+        res.status(500).json({ error: 'Failed to fetch orders' });
+    }
+});
+
 app.listen(PORT, () => {
     console.log(`Server running at http://localhost:${PORT}/`);
 });
