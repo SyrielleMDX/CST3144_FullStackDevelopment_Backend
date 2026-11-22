@@ -4,7 +4,9 @@ const express = require('express');
 const app = express();
 const PORT = process.env.PORT || 3000;
 
+const path = require('path');
 const cors = require('cors');
+const morgan = require('morgan');
 const { MongoClient, ObjectId } = require('mongodb');
 
 const MONGODB_URI = process.env.MONGODB_PREFIX + 
@@ -17,6 +19,15 @@ let db;
 
 app.use(cors());
 app.use(express.json());
+
+// logger middleware
+app.use(morgan(':method :url :status :res[content-length] - :response-time ms'));
+
+// static file middleware for lessons and teachers images
+app.use('/images', express.static(path.join(__dirname, 'images')));
+app.use('/images', (req, res) => {
+    res.status(404).json({ error: 'Image not found' });
+});
 
 // Connect to MongoDB 
 async function connectToMongoDB() {
