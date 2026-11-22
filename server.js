@@ -542,6 +542,72 @@ app.get('/reviews/:lessonId', async (req, res) => {
     }
 });
 
+// add a review
+app.post('/reviews', async (req, res) => {
+    try {
+        const user = await getLoggedInUser(req);
+        if (!user) {
+            return res.status(401).json({ error: 'Please log in first' });
+        }
+        const { lessonId, rating, comment } = req.body;
+        if (!isValidId(lessonId)) {
+            return res.status(400).json({ error: 'Invalid lesson id' });
+        }
+        if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
+            return res.status(400).json({ error: 'Please choose a rating from 1 to 5 stars' });
+        }
+        const text = String(comment || '').trim();
+        if (text.length > 400) {
+            return res.status(400).json({ error: 'Reviews can be up to 400 characters' });
+        }
+
+        const lessonObjectId = new ObjectId(lessonId);
+        const booked = await db.collection('order').findOne({ userId: user._id, 'items.lessonId': lessonObjectId });
+        
+        // check if class is booked
+        if (!booked) {
+            return res.status(403).json({ error: 'You can only review classes you have booked' });
+        }
+
+        // name for the review
+        const parts = user.name.split(' ');
+        const shownName = parts.length > 1 ? parts[0] + ' ' + parts[parts.length - 1][0].toUpperCase() + '.' : parts[0];
+
+        const filter = { userId: user._id, lessonId: lessonObjectId };
+        const existing = await db.collection('review').findOne(filter);
+        if (existing) {
+            await db.collection('review').updateOne(
+                filter, 
+                { $set: { 
+                    rating: rating, 
+                    comment: text, 
+                    createdAt: new Date() 
+                    } 
+                }
+            );
+        } else {
+            await db.collection('review').insertOne({
+                lessonId: lessonObjectId,
+                userId: user._id,
+                name: shownName,
+                role: user.role === 'parent' ? 'Parent' : 'Student',
+                rating: rating,
+                comment: text,
+                createdAt: new Date()
+            });
+        }
+        const saved = await db.collection('review').findOne(filter);
+        res.json(saved);
+    } catch (err) {
+        console.error('Error saving review:', err);
+        res.status(500).json({ error: 'Failed to save the review' });
+    }
+});
+
+app.use((req, res) => {
+    res.status(404).json({ error: 'Route not found' });
+});
+
 app.listen(PORT, () => {
     console.log(`Server running at http://localhost:${PORT}/`);
 });
