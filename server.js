@@ -41,8 +41,48 @@ async function connectToMongoDB() {
 }
 connectToMongoDB();
 
+function isValidId(id) {
+    return ObjectId.isValid(id) && String(id).length === 24;
+}
+
 app.get('/', (req, res) => {
     res.json({ message: 'Welcome to Wonderly API' });
+});
+
+// get all matching lessons
+app.get('/lessons', async (req, res) => {
+    try {
+        const filter = {};
+        if (req.query.teacherId) {
+            if (!isValidId(req.query.teacherId)) {
+                return res.status(400).json({ error: 'Invalid teacherId' });
+            }
+            filter.teacherId = new ObjectId(req.query.teacherId);
+        }
+
+        let lessons = await db.collection('lesson').find(filter).toArray();
+
+        // search functionality
+        const text = (req.query.search || '').trim().toLowerCase();
+        if (text) {
+            lessons = lessons.filter(function (lesson) {
+                return [
+                    lesson.topic, 
+                    lesson.title, 
+                    lesson.location, 
+                    String(lesson.price), 
+                    String(lesson.space)
+                ].some(function (field) { 
+                    return field.toLowerCase().includes(text); 
+                });
+            });
+        }
+
+        res.json(lessons);
+    } catch (err) {
+        console.error('Error fetching lessons:', err);
+        res.status(500).json({ error: 'Failed to fetch lessons' });
+    }
 });
 
 app.listen(PORT, () => {
