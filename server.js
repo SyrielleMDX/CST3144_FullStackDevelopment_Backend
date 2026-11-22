@@ -427,6 +427,62 @@ app.post('/auth/login', async (req, res) => {
     }
 });
 
+// get current user
+app.get('/auth/me', async (req, res) => {
+    try {
+        const user = await getLoggedInUser(req);
+        if (!user) {
+            return res.status(401).json({ error: 'Please log in first' });
+        }
+        res.json(removePrivateFields(user));
+    } catch (err) {
+        console.error('Error fetching profile:', err);
+        res.status(500).json({ error: 'Failed to fetch the profile' });
+    }
+});
+
+// update user profile
+app.put('/auth/me', async (req, res) => {
+    try {
+        const user = await getLoggedInUser(req);
+        if (!user) {
+            return res.status(401).json({ error: 'Please log in first' });
+        }
+        const { name, phone, age } = req.body;
+        if (!nameRegex.test(name || '')) {
+            return res.status(400).json({ error: 'Name must contain letters only' });
+        }
+        if (phone && !phoneRegex.test(phone)) {
+            return res.status(400).json({ error: 'Phone must contain numbers only' });
+        }
+        let ageNumber = null;
+        if (age) {
+            ageNumber = Number(age);
+            if (!Number.isInteger(ageNumber) || ageNumber < 6 || ageNumber > 18) {
+                return res.status(400).json({ error: 'Age must be a whole number from 6 to 18' });
+            }
+        }
+
+        // update new info on user's profile
+        await db.collection('user').updateOne(
+            { _id: user._id }, 
+            { $set: { 
+                name: name, 
+                phone: phone || '', 
+                age: ageNumber 
+                } 
+            }
+        );
+
+        const updated = await db.collection('user').findOne({ _id: user._id });
+        res.json(removePrivateFields(updated));
+
+    } catch (err) {
+        console.error('Error updating profile:', err);
+        res.status(500).json({ error: 'Failed to update the profile' });
+    }
+});
+
 app.listen(PORT, () => {
     console.log(`Server running at http://localhost:${PORT}/`);
 });
