@@ -244,6 +244,74 @@ app.get('/enrolment/:lessonid', async (req, res) => {
     }
 });
 
+// create an order
+app.post('/orders', async (req, res) => {
+    try {
+        const { name, phone, items } = req.body;
+
+        // validate formats
+        if (!nameRegex.test(name || '')) {
+            return res.status(400).json({ error: 'Name must contain letters only' });
+        }
+        if (!phoneRegex.test(phone || '')) {
+            return res.status(400).json({ error: 'Phone must contain numbers only' });
+        }
+        if (!Array.isArray(items) || items.length === 0) {
+            return res.status(400).json({ error: 'Your cart is empty' });
+        }
+
+        let total = 0;
+        const orderItems = [];
+        const currentSpaces = {};
+
+        for (const item of items) {
+            if (!isValidId(item.lessonId) || !Number.isInteger(item.quantity) || item.quantity < 1) {
+                return res.status(400).json({ error: 'Invalid lesson or quantity' });
+            }
+
+            // find lesson to book
+            const lesson = await db.collection('lesson').findOne({ _id: new ObjectId(item.lessonId) });
+            if (!lesson) {
+                return res.status(404).json({ error: 'One of the lessons no longer exists' });
+            }
+
+            // check if there are still spaces
+            if (lesson.space < item.quantity) {
+                return res.status(409).json({ error: 'Not enough spaces left for ' + lesson.title });
+            }
+
+            total += lesson.price * item.quantity;
+            currentSpaces[lesson._id.toString()] = lesson.space;
+            orderItems.push({ 
+                lessonId: lesson._id, 
+                quantity: item.quantity, 
+                priceAtPurchase: lesson.price 
+            });
+        }
+
+        const user = await getLoggedInUser(req); // null when customer is a guest
+        const order = {
+            name: name,
+            phone: phone,
+            items: orderItems,
+            total: total,
+            userId: user ? user._id : null,
+            createdAt: new Date()
+        };
+
+        const result = await db.collection('order').insertOne(order);
+        res.status(201).json(
+            Object.assign({}, order, { 
+                _id: result.insertedId, 
+                currentSpaces: currentSpaces 
+            }));
+    
+    } catch (err) {
+        console.error('Error saving order:', err);
+        res.status(500).json({ error: 'Failed to save order' });
+    }
+});
+
 app.listen(PORT, () => {
     console.log(`Server running at http://localhost:${PORT}/`);
 });
