@@ -7,6 +7,8 @@ const PORT = process.env.PORT || 3000;
 const path = require('path');
 const cors = require('cors');
 const morgan = require('morgan');
+const bcrypt = require('bcrypt');
+const crypto = require('crypto');
 const { MongoClient, ObjectId } = require('mongodb');
 
 const MONGODB_URI = process.env.MONGODB_PREFIX + 
@@ -326,6 +328,71 @@ app.get('/orders/mine', async (req, res) => {
     } catch (err) {
         console.error('Error fetching orders:', err);
         res.status(500).json({ error: 'Failed to fetch orders' });
+    }
+});
+
+// signing up
+app.post('/auth/signup', async (req, res) => {
+    try {
+        const { name, email, phone, password, role, age } = req.body;
+
+        // validate formats
+        if (!nameRegex.test(name || '')) {
+            return res.status(400).json({ error: 'Name must contain letters only' });
+        }
+        if (!emailRegex.test(email || '')) {
+            return res.status(400).json({ error: 'Please enter a valid email address' });
+        }
+        if (phone && !phoneRegex.test(phone)) {
+            return res.status(400).json({ error: 'Phone must contain numbers only' });
+        }
+        if (!password || password.length < 6) {
+            return res.status(400).json({ error: 'Password must be at least 6 characters' });
+        }
+        if (role !== 'parent' && role !== 'student') {
+            return res.status(400).json({ error: 'Please choose parent or student' });
+        }
+
+        let ageNumber = null;
+        
+        if (age) {
+            ageNumber = Number(age);
+            if (!Number.isInteger(ageNumber) || ageNumber < 6 || ageNumber > 18) {
+                return res.status(400).json({ error: 'Age must be a whole number from 6 to 18' });
+            }
+        }
+
+        const emailLower = email.trim().toLowerCase();
+
+        // check if email already exists
+        const existing = await db.collection('user').findOne({ email: emailLower });
+        if (existing) {
+            return res.status(409).json({ error: 'An account with this email already exists' });
+        }
+
+        const token = crypto.randomUUID(); // to identify login
+        const user = {
+            name: name,
+            email: emailLower,
+            phone: phone || '',
+            role: role,
+            age: ageNumber,
+            password: await bcrypt.hash(password, 10),
+            token: token,
+            createdAt: new Date()
+        };
+
+        const result = await db.collection('user').insertOne(user);
+        user._id = result.insertedId;
+
+        res.status(201).json({ 
+            user: removePrivateFields(user), 
+            token: token 
+        });
+
+    } catch (err) {
+        console.error('Error signing up:', err);
+        res.status(500).json({ error: 'Failed to create the account' });
     }
 });
 
