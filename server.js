@@ -483,6 +483,65 @@ app.put('/auth/me', async (req, res) => {
     }
 });
 
+// summary of reviews
+app.get('/reviews/summary', async (req, res) => {
+    try {
+        const reviews = await db.collection('review').find({}).toArray();
+        const totals = {};
+
+        reviews.forEach(function (review) {
+            const id = review.lessonId.toString();
+            if (!totals[id]) {
+                totals[id] = { sum: 0, count: 0 };
+            }
+            totals[id].sum += review.rating;
+            totals[id].count++;
+        });
+
+        const summary = {};
+        Object.keys(totals).forEach(function (id) {
+            summary[id] = { 
+                average: totals[id].sum / totals[id].count, 
+                count: totals[id].count 
+            };
+        });
+        res.json(summary);
+    } catch (err) {
+        console.error('Error fetching rating summary:', err);
+        res.status(500).json({ error: 'Failed to fetch ratings' });
+    }
+});
+
+// reviews for logged in user
+app.get('/reviews/mine', async (req, res) => {
+    try {
+        const user = await getLoggedInUser(req);
+        if (!user) {
+            return res.json([]);
+        }
+        const reviews = await db.collection('review').find({ userId: user._id }).toArray();
+        res.json(reviews);
+    } catch (err) {
+        console.error('Error fetching my reviews:', err);
+        res.status(500).json({ error: 'Failed to fetch your reviews' });
+    }
+});
+
+// all reviews for a specific lesson
+app.get('/reviews/:lessonId', async (req, res) => {
+    try {
+        if (!isValidId(req.params.lessonId)) {
+            return res.status(400).json({ error: 'Invalid lesson id' });
+        }
+        const reviews = await db.collection('review')
+            .find({ lessonId: new ObjectId(req.params.lessonId) }).sort({ createdAt: -1 }).toArray();
+        res.json(reviews);
+    } catch (err) {
+        console.error('Error fetching reviews:', err);
+        res.status(500).json({ error: 'Failed to fetch reviews' });
+    }
+});
+
 app.listen(PORT, () => {
     console.log(`Server running at http://localhost:${PORT}/`);
 });
