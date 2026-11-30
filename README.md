@@ -2,11 +2,11 @@
 
 This is the backend for Wonderly, an after-school lessons booking app. It provides the API for lessons, teachers, bookings, user accounts and reviews.
 
-- **Live API:** [https://m01026956-backend.onrender.com]()
-- **Live app (GitHub Pages):** [https://syriellemdx.github.io/CST3144_FullStackDevelopment_Frontend/]()
-- **Frontend repo:** [https://github.com/SyrielleMDX/CST3144_FullStackDevelopment_Frontend]()
+- **Live API:** [https://m01026956-backend.onrender.com](https://m01026956-backend.onrender.com)
+- **Live app (GitHub Pages):** [https://syriellemdx.github.io/CST3144_FullStackDevelopment_Frontend/](https://syriellemdx.github.io/CST3144_FullStackDevelopment_Frontend/)
+- **Frontend repo:** [https://github.com/SyrielleMDX/CST3144_FullStackDevelopment_Frontend](https://github.com/SyrielleMDX/CST3144_FullStackDevelopment_Frontend)
 
----
+
 
 ## Technologies
 
@@ -18,7 +18,7 @@ This is the backend for Wonderly, an after-school lessons booking app. It provid
 - morgan
 - dotenv
 
----
+
 
 ## Project Structure
 
@@ -31,7 +31,7 @@ CST3144_FullStackDevelopment_Backend/
 └── server.js
 ```
 
----
+
 
 ## Running locally
 
@@ -64,7 +64,7 @@ The API will be available at `http://localhost:3000`.
 
 The live API is available at `https://m01026956-backend.onrender.com`.
 
----
+
 
 ## Collections
 
@@ -74,7 +74,7 @@ The live API is available at `https://m01026956-backend.onrender.com`.
 - `user`
 - `review`
 
----
+
 
 ## API Routes
 
@@ -100,7 +100,7 @@ The live API is available at `https://m01026956-backend.onrender.com`.
 
 Protected routes expect the header `Authorization: Bearer <token>`.
 
----
+
 
 ## Notes
 
